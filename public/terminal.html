@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>++ НООСФЕРНЫЙ КОГИТАТОР · АДЕПТУС МЕХАНИКУС ++</title>
+  <style>
+    :root {
+      --bg: #090302;
+      --panel: rgba(18, 6, 3, 0.97);
+      --panel-strong: rgba(26, 9, 4, 0.98);
+      --line: rgba(158, 74, 32, 0.45);
+      --line-strong: rgba(255, 180, 130, 0.82);
+      --text: #ff8a5c;
+      --text-dim: #c05f33;
+      --text-bright: #ffd9c2;
+      --accent: #ffe7d4;
+      --shadow: rgba(0, 0, 0, 0.6);
+      --prompt: #ffc08a;
+      --success: #ffb36b;
+      --warning: #ffd2a0;
+      --error: #ff5c4a;
+    }
+
+    body[data-theme="amber"] {
+      --bg: #0a0602;
+      --panel: rgba(18, 10, 4, 0.97);
+      --panel-strong: rgba(24, 12, 5, 0.98);
+      --line: rgba(180, 111, 29, 0.45);
+      --line-strong: rgba(255, 216, 157, 0.82);
+      --text: #f6c46e;
+      --text-dim: #c58d38;
+      --text-bright: #ffe1b4;
+      --accent: #fff0c8;
+      --prompt: #ffd38a;
+      --success: #ffe1a0;
+      --error: #ff7a5a;
+    }
+
+    body[data-theme="green"] {
+      --bg: #030503;
+      --panel: rgba(6, 11, 6, 0.96);
+      --panel-strong: rgba(8, 14, 8, 0.98);
+      --line: rgba(94, 140, 58, 0.45);
+      --line-strong: rgba(193, 238, 139, 0.82);
+      --text: #aef46e;
+      --text-dim: #75b34b;
+      --text-bright: #ebffd3;
+      --accent: #d8ffae;
+      --prompt: #8de7ff;
+      --success: #c8ff9a;
+      --error: #ff8a6e;
+    }
+
+    body[data-theme="blue"] {
+      --bg: #02060a;
+      --panel: rgba(4, 10, 18, 0.97);
+      --panel-strong: rgba(6, 13, 22, 0.98);
+      --line: rgba(70, 116, 180, 0.42);
+      --line-strong: rgba(177, 214, 255, 0.82);
+      --text: #92c9ff;
+      --text-dim: #5a96d4;
+      --text-bright: #d7ecff;
+      --accent: #eef7ff;
+      --prompt: #9ed9ff;
+      --success: #b8e2ff;
+      --error: #ff8a7a;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at top, rgba(140, 58, 22, 0.20), transparent 36%),
+        linear-gradient(180deg, #120603 0%, var(--bg) 48%, #000 100%);
+      color: var(--text);
+      font-family: "Share Tech Mono", Consolas, "Courier New", monospace;
+    }
+
+    body {
+      padding: 14px;
+      box-sizing: border-box;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.4) 0px,
+        rgba(0, 0, 0, 0.4) 1px,
+        transparent 2px,
+        transparent 3px
+      );
+      opacity: 0.32;
+      mix-blend-mode: soft-light;
+      z-index: 40;
+    }
+
+    .scanline {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(to bottom, transparent, var(--line-strong), transparent);
+      opacity: 0.35;
+      animation: scan 6s linear infinite;
+      pointer-events: none;
+      z-index: 41;
+    }
+
+    @keyframes scan {
+      0% { top: -2px; }
+      100% { top: 100%; }
+    }
+
+    .shell {
+      min-height: calc(100vh - 28px);
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, var(--panel-strong), var(--panel));
+      box-shadow:
+        0 0 0 2px rgba(40, 16, 8, 0.95),
+        0 0 0 4px rgba(120, 52, 24, 0.25),
+        0 24px 80px var(--shadow);
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-dim);
+    }
+
+    .topbar .brand {
+      color: var(--text-bright);
+      font-weight: bold;
+      letter-spacing: 0.16em;
+    }
+
+    .topbar .right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      align-items: center;
+    }
+
+    .led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--text-bright) 0%, var(--text-dim) 70%, transparent 100%);
+      box-shadow: 0 0 7px var(--text);
+    }
+
+    .binary-ticker {
+      overflow: hidden;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.56rem;
+      letter-spacing: 0.26em;
+      color: var(--text-dim);
+      opacity: 0.7;
+      padding: 3px 0;
+      user-select: none;
+    }
+
+    .binary-ticker span {
+      display: inline-block;
+      padding-left: 100%;
+      animation: ticker 48s linear infinite;
+    }
+
+    @keyframes ticker {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    .screen-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    #screen {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 10px 16px;
+      font-size: 0.86rem;
+      line-height: 1.42;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line) transparent;
+    }
+
+    #screen::-webkit-scrollbar { width: 8px; }
+    #screen::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+
+    .line {
+      white-space: pre-wrap;
+      word-break: break-word;
+      text-shadow: 0 0 3px color-mix(in srgb, var(--text) 55%, transparent);
+    }
+
+    .line.muted { color: var(--text-dim); }
+    .line.bright { color: var(--text-bright); }
+    .line.success { color: var(--success); }
+    .line.warning { color: var(--warning); }
+    .line.error { color: var(--error); }
+
+    .section-rule {
+      border-top: 1px dashed var(--line);
+      margin: 8px 0;
+    }
+
+    .command-entry {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .command-entry .prompt-token {
+      color: var(--prompt);
+      margin-right: 8px;
+    }
+
+    .command-entry .command-token {
+      color: var(--text-bright);
+    }
+
+    .prompt-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      border-top: 1px solid var(--line);
+      padding: 10px 16px 12px 16px;
+      background: var(--panel-strong);
+    }
+
+    .prompt-label {
+      color: var(--prompt);
+      font-size: 0.86rem;
+      white-space: nowrap;
+      text-shadow: 0 0 4px color-mix(in srgb, var(--prompt) 60%, transparent);
+    }
+
+    #promptInput {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-bright);
+      font-family: inherit;
+      font-size: 0.86rem;
+      caret-color: var(--text-bright);
+      text-shadow: 0 0 3px color-mix(in srgb, var(--text-bright) 50%, transparent);
+    }
+
+    .bottombar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      justify-content: space-between;
+      padding: 7px 14px;
+      border-top: 1px solid var(--line);
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-dim);
+    }
+
+    /* ===== Редактор (nano / publish) ===== */
+    .editor-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    .editor-overlay.show { display: flex; }
+
+    .editor-frame {
+      width: min(920px, 100%);
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line-strong);
+      background: var(--panel-strong);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.9), 0 0 24px color-mix(in srgb, var(--text) 25%, transparent);
+    }
+
+    .editor-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-bright);
+    }
+
+    .editor-path {
+      color: var(--text-dim);
+      font-size: 0.66rem;
+    }
+
+    #editorTextarea {
+      flex: 1;
+      min-height: 320px;
+      resize: vertical;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.84rem;
+      line-height: 1.4;
+      padding: 12px;
+    }
+
+    .editor-foot {
+      display: flex;
+      gap: 14px;
+      padding: 8px 12px;
+      border-top: 1px solid var(--line);
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-dim);
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 6px; }
+      .topbar { font-size: 0.6rem; }
+      #screen { font-size: 0.76rem; }
+      .prompt-label { font-size: 0.76rem; }
+      #promptInput { font-size: 0.76rem; }
+    }
+  </style>
+</head>
+<body data-theme="red">
+  <div class="scanline"></div>
+
+  <div class="shell">
+    <div class="topbar">
+      <div>
+        <span class="brand">⚙ АДЕПТУС МЕХАНИКУС</span>
+        <span style="margin-left:12px;">НООСФЕРНЫЙ КОГИТАТОР · ДАТАХРАНИЛИЩЕ КУЗНИЦЫ</span>
+      </div>
+      <div class="right">
+        <span id="userLabel">User: ПРОФАН</span>
+        <span id="accessLabel">Допуск: 0 · ПРОФАН</span>
+        <span id="clockLabel">--:--:--</span>
+        <span class="led"></span>
+      </div>
+    </div>
+
+    <div class="binary-ticker">
+      <span>01001111 01001101 01001110 01001001 01010011 01010011 01001001 01000001 01001000 · ПЛОТЬ СЛАБА · ЗНАНИЕ ЕСТЬ СИЛА · ОХРАНЯЙ ЕГО ХОРОШО · ДУХ МАШИНЫ ТРЕБУЕТ ПОЧТЕНИЯ · 00000001 00000000 00000001 00000000 · ОМНИССИЯ ВИДИТ ВСЁ ·&nbsp;</span>
+    </div>
+
+    <div class="screen-wrap">
+      <div id="screen" aria-live="polite"></div>
+      <div class="prompt-row">
+        <label class="prompt-label" id="promptLabel" for="promptInput">noosphere@/archive&gt;</label>
+        <input id="promptInput" type="text" autocomplete="off" spellcheck="false" autofocus />
+      </div>
+    </div>
+
+    <div class="bottombar">
+      <span>КАНАЛ: НООСФЕРА · ШИФР ЛИНГВА-ТЕХНИС</span>
+      <span id="storageLabel">ХРАНИЛИЩЕ: ПРОВЕРКА...</span>
+      <span>ВО СЛАВУ ОМНИССИИ</span>
+    </div>
+  </div>
+
+  <!-- Редактор для nano / publish -->
+  <div class="editor-overlay" id="editorOverlay" aria-hidden="true">
+    <div class="editor-frame">
+      <div class="editor-head">
+        <span id="editorTitle">editor</span>
+        <span class="editor-path" id="editorPath"></span>
+      </div>
+      <textarea id="editorTextarea" spellcheck="false"></textarea>
+      <div class="editor-foot">
+        <span>CTRL+S — СОХРАНИТЬ</span>
+        <span>ESC — ОТМЕНА</span>
+        <span id="editorHint"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    // ===================== КОНСТАНТЫ =====================
+
+    const SESSION_KEY = "mc_cogitator_session";
+    const THEME_KEY = "mc_cogitator_theme";
+    const HISTORY_LIMIT = 200;
+
+    const THEMES = { red: "RED", amber: "AMBER", green: "GREEN", blue: "BLUE" };
+
+    const ACCESS_LEVELS = {
+      0: "ПРОФАН",
+      1: "ЕПСИЛОН",
+      2: "ДЕЛЬТА",
+      3: "ГАММА",
+      4: "БЕТА",
+      5: "АЛЬФА",
+      6: "МАГОС-ДОМИНУС"
+    };
+
+    // Внешние маршруты для /apps (отредактируйте под свои адреса)
+    const NAVIGATION_TARGETS = {
+      "desktop.app": "/",
+      "omicron-22.app": "https://o22.up.railway.app"
+    };
+
+    // Статический каркас каталогов (видим всем; содержимое фильтруется допуском)
+    const STATIC_DIRECTORIES = [
+      "/",
+      "/apps",
+      "/archive",
+      "/archive/personnel",
+      "/archive/records",
+      "/archive/doctrines",
+      "/home"
+    ];
+
+    const APPS_ENTRIES = ["desktop.app", "terminal.app", "omicron-22.app"];
+
+    const COMMAND_NAMES = [
+      "help", "clear", "cls", "status", "whoami", "date", "access",
+      "login", "register", "logout",
+      "pwd", "ls", "dir", "cd", "cat", "open",
+      "mkdir", "mkfile", "nano", "rm",
+      "users", "setlevel", "userdel", "records", "publish", "rmrec",
+      "theme", "echo", "litany", "machine-spirit", "binary"
+    ];
+
+    // ===================== DOM =====================
+
+    const screen = document.getElementById("screen");
+    const promptLabel = document.getElementById("promptLabel");
+    const promptInput = document.getElementById("promptInput");
+    const userLabel = document.getElementById("userLabel");
+    const accessLabel = document.getElementById("accessLabel");
+    const clockLabel = document.getElementById("clockLabel");
+    const storageLabel = document.getElementById("storageLabel");
+    const editorOverlay = document.getElementById("editorOverlay");
+    const editorTitle = document.getElementById("editorTitle");
+    const editorPath = document.getElementById("editorPath");
+    const editorTextarea = document.getElementById("editorTextarea");
+    const editorHint = document.getElementById("editorHint");
+
+    // ===================== СОСТОЯНИЕ =====================
+
+    let session = loadSession(); // { token, user } | null
+    let remoteFiles = []; // [{path,title,minAccess,minAccessName}]
+    let cwd = "/archive";
+    let historyIndex = -1;
+    let historyDraft = "";
+    let editorState = null; // { mode: "nano"|"publish", path, minAccess, title }
+
+    // ===================== БАЗОВЫЙ ВЫВОД =====================
+
+    function scrollToLatest() {
+      screen.scrollTop = screen.scrollHeight;
+    }
+
+    function printLine(text, tone) {
+      const line = document.createElement("div");
+      line.className = "line" + (tone ? " " + tone : "");
+      line.textContent = text;
+      screen.appendChild(line);
+      scrollToLatest();
+    }
+
+    function printBlock(lines, tone) {
+      lines.forEach((line) => printLine(line, tone));
+    }
+
+    function printRule() {
+      const rule = document.createElement("div");
+      rule.className = "section-rule";
+      screen.appendChild(rule);
+      scrollToLatest();
+    }
+
+    function printCommandLine(text) {
+      const entry = document.createElement("div");
+      entry.className = "command-entry";
+      const promptToken = document.createElement("span");
+      promptToken.className = "prompt-token";
+      promptToken.textContent = getPromptText();
+      const commandToken = document.createElement("span");
+      commandToken.className = "command-token";
+      commandToken.textContent = text;
+      entry.appendChild(promptToken);
+      entry.appendChild(commandToken);
+      screen.appendChild(entry);
+      scrollToLatest();
+    }
+
+    // ===================== СЕССИЯ / АККАУНТ =====================
+
+    function loadSession() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+        return parsed && parsed.token && parsed.user ? parsed : null;
+      } catch (_error) {
+        return null;
+      }
+    }
+
+    function saveSession(next) {
+      session = next;
+      if (next) {
+        localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+      } else {
+        localStorage.removeItem(SESSION_KEY);
+      }
+      refreshIdentityLabels();
+    }
+
+    function authHeaders() {
+      return session ? { Authorization: "Bearer " + session.token } : {};
+    }
+
+    function currentLevel() {
+      return session ? session.user.accessLevel : 0;
+    }
+
+    function levelName(level) {
+      return ACCESS_LEVELS[level] || ("УРОВЕНЬ-" + level);
+    }
+
+    function isAdmin() {
+      return currentLevel() >= 6;
+    }
+
+    function userScope() {
+      if (!session) return "guest";
+      return String(session.user.username || "guest");
+    }
+
+    function refreshIdentityLabels() {
+      const name = session ? session.user.displayName : "ПРОФАН";
+      userLabel.textContent = "User: " + name;
+      accessLabel.textContent = "Допуск: " + currentLevel() + " · " + levelName(currentLevel());
+    }
+
+    async function apiFetch(route, options = {}) {
+      const response = await fetch(route, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          ...authHeaders(),
+          ...(options.headers || {})
+        }
+      });
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch (_error) {
+        payload = null;
+      }
+      if (!response.ok) {
+        const message = payload && payload.error ? payload.error : ("HTTP " + response.status);
+        const error = new Error(message);
+        error.status = response.status;
+        throw error;
+      }
+      return payload;
+    }
+
+    async function refreshRemoteFs() {
+      try {
+        const payload = await apiFetch("/api/fs");
+        remoteFiles = Array.isArray(payload.files) ? payload.files : [];
+      } catch (_error) {
+        remoteFiles = [];
+      }
+    }
+
+    async function validateSession() {
+      if (!session) return;
+      try {
+        const payload = await apiFetch("/api/me");
+        if (payload.user) {
+          session.user = payload.user;
+          saveSession(session);
+        } else {
+          saveSession(null);
+        }
+      } catch (_error) {
+        saveSession(null);
+      }
+    }
+
+    // ===================== ВИРТУАЛЬНАЯ ФС =====================
+
+    function normalizePath(inputPath, basePath) {
+      const raw = String(inputPath || "").trim();
+      const base = raw.startsWith("/") ? [] : String(basePath || "/").split("/").filter(Boolean);
+      const parts = (raw.startsWith("/") ? raw.slice(1) : raw).split("/").filter(Boolean);
+      parts.forEach((part) => {
+        if (part === ".") return;
+        if (part === "..") { base.pop(); return; }
+        base.push(part);
+      });
+      return "/" + base.join("/");
+    }
+
+    function dirnameOf(targetPath) {
+      if (targetPath === "/") return "/";
+      const parts = targetPath.split("/").filter(Boolean);
+      parts.pop();
+      return "/" + parts.join("/");
+    }
+
+    function basenameOf(targetPath) {
+      const parts = targetPath.split("/").filter(Boolean);
+      return parts[parts.length - 1] || "/";
+    }
+
+    function homeRoot() {
+      return "/home/" + userScope();
+    }
+
+    function getLocalFsKey() {
+      return "mc_cogitator_fs:" + userScope();
+    }
+
+    function loadLocalFs() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(getLocalFsKey()) || "null");
+        return parsed && typeof parsed === "object" && parsed.nodes ? parsed : { nodes: {} };
+      } catch (_error) {
+        return { nodes: {} };
+      }
+    }
+
+    function saveLocalFs(state) {
+      localStorage.setItem(getLocalFsKey(), JSON.stringify(state));
+    }
+
+    let localFs = loadLocalFs();
+
+    function reloadLocalFs() {
+      localFs = loadLocalFs();
+    }
+
+    // Все каталоги: статический каркас + родители удалённых файлов + home + локальные ноды
+    function getAllDirectories() {
+      const dirs = new Set(STATIC_DIRECTORIES);
+      dirs.add(homeRoot());
+      dirs.add(homeRoot() + "/notes");
+      remoteFiles.forEach((file) => {
+        let dir = dirnameOf(file.path);
+        while (dir && dir !== "/") {
+          dirs.add(dir);
+          dir = dirnameOf(dir);
+        }
+      });
+      Object.keys(localFs.nodes).forEach((nodePath) => {
+        if (localFs.nodes[nodePath].type === "dir") {
+          dirs.add(nodePath);
+        }
+        let dir = dirnameOf(nodePath);
+        while (dir && dir !== "/") {
+          dirs.add(dir);
+          dir = dirnameOf(dir);
+        }
+      });
+      return dirs;
+    }
+
+    function isDirectory(targetPath) {
+      return getAllDirectories().has(targetPath);
+    }
+
+    function findRemoteFile(targetPath) {
+      return remoteFiles.find((file) => file.path === targetPath) || null;
+    }
+
+    function isNavigationApp(targetPath) {
+      return dirnameOf(targetPath) === "/apps" && Object.prototype.hasOwnProperty.call(NAVIGATION_TARGETS, basenameOf(targetPath));
+    }
+
+    function isFile(targetPath) {
+      if (findRemoteFile(targetPath)) return true;
+      if (dirnameOf(targetPath) === "/apps" && APPS_ENTRIES.includes(basenameOf(targetPath))) return true;
+      const node = localFs.nodes[targetPath];
+      return Boolean(node && node.type === "file");
+    }
+
+    function listEntries(dirPath) {
+      const entries = new Map(); // name -> isDir
+
+      getAllDirectories().forEach((dir) => {
+        if (dir !== dirPath && dirnameOf(dir) === dirPath) {
+          entries.set(basenameOf(dir), true);
+        }
+      });
+
+      if (dirPath === "/apps") {
+        APPS_ENTRIES.forEach((name) => entries.set(name, false));
+      }
+
+      remoteFiles.forEach((file) => {
+        if (dirnameOf(file.path) === dirPath) {
+          entries.set(basenameOf(file.path), false);
+        }
+      });
+
+      Object.keys(localFs.nodes).forEach((nodePath) => {
+        if (dirnameOf(nodePath) === dirPath) {
+          entries.set(basenameOf(nodePath), localFs.nodes[nodePath].type === "dir");
+        }
+      });
+
+      return Array.from(entries.entries())
+        .sort((a, b) => {
+          if (a[1] !== b[1]) return a[1] ? -1 : 1;
+          return a[0].localeCompare(b[0], "ru");
+        });
+    }
+
+    function ensureWritable(targetPath) {
+      if (!session) {
+        throw new Error("ЗАПИСЬ ДОСТУПНА ТОЛЬКО АВТОРИЗОВАННЫМ. ВЫПОЛНИТЕ login ИЛИ register.");
+      }
+      const root = homeRoot();
+      if (!targetPath.startsWith(root + "/")) {
+        throw new Error("ЗАПИСЬ РАЗРЕШЕНА ТОЛЬКО ВНУТРИ " + root);
+      }
+    }
+
+    function getPromptText() {
+      return "noosphere@" + cwd + ">";
+    }
+
+    function updatePromptLabel() {
+      promptLabel.textContent = getPromptText();
+    }
+
+    // ===================== ИСТОРИЯ КОМАНД =====================
+
+    function historyKey() {
+      return "mc_cogitator_history:" + userScope();
+    }
+
+    function loadHistory() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(historyKey()) || "[]");
+        return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
+      } catch (_error) {
+        return [];
+      }
+    }
+
+    function pushHistory(input) {
+      const trimmed = String(input || "").trim();
+      if (!trimmed) return;
+      const history = loadHistory();
+      if (history[history.length - 1] !== trimmed) history.push(trimmed);
+      localStorage.setItem(historyKey(), JSON.stringify(history.slice(-HISTORY_LIMIT)));
+      historyIndex = -1;
+      historyDraft = "";
+    }
+
+    // ===================== КОМАНДЫ =====================
+
+    function listHelp() {
+      const lines = [
+        "ДОСТУПНЫЕ КОМАНДЫ:",
+        "help                          список команд",
+        "clear | cls                   очистить экран",
+        "status                        статус терминала и сессии",
+        "whoami                        текущая учётная запись",
+        "access                        таблица уровней допуска",
+        "date                          текущее время",
+        "",
+        "login <имя> <код>             вход в учётную запись",
+        "register <имя> <код> [имя-дисплей]  регистрация (допуск ЕПСИЛОН)",
+        "logout                        завершить сеанс",
+        "",
+        "pwd                           текущий каталог",
+        "ls | dir [path]               список файлов и каталогов",
+        "cd <path>                     сменить каталог",
+        "cat <path>                    вывести запись датахранилища",
+        "open <path|app>               открыть запись или приложение",
+        "",
+        "mkdir <path>                  создать каталог в /home/<вы>/",
+        "mkfile <path> <текст>         создать файл в /home/<вы>/",
+        "nano <path>                   редактировать свой файл",
+        "rm <path>                     удалить свой файл или каталог",
+        "",
+        "theme <red|amber|green|blue>  тема терминала",
+        "echo <текст>                  вывести текст",
+        "litany                        литания активации",
+        "machine-spirit                ответ духа машины",
+        "binary <текст>                перевод в бинарную кантику"
+      ];
+      if (isAdmin()) {
+        lines.push(
+          "",
+          "— САНКЦИИ МАГОСА-ДОМИНУС —",
+          "users                         список учётных записей",
+          "setlevel <имя> <1-6>          изменить уровень допуска",
+          "userdel <имя>                 удалить учётную запись",
+          "records                       все записи датахранилища (с уровнями)",
+          "publish <path> <1-6> <заголовок>  создать/обновить запись (редактор)",
+          "rmrec <path>                  удалить запись датахранилища"
+        );
+      }
+      printBlock(lines, "muted");
+    }
+
+    function showStatus() {
+      printBlock([
+        "ТЕМА: " + (THEMES[document.body.dataset.theme] || "RED"),
+        "ПОЛЬЗОВАТЕЛЬ: " + (session ? session.user.displayName + " (" + session.user.username + ")" : "ПРОФАН (гость)"),
+        "УРОВЕНЬ ДОПУСКА: " + currentLevel() + " · " + levelName(currentLevel()),
+        "АДМИНИСТРАТОР: " + (isAdmin() ? "ДА (МАГОС-ДОМИНУС)" : "НЕТ"),
+        "ТЕКУЩИЙ КАТАЛОГ: " + cwd,
+        "ЗАПИСЕЙ ДОСТУПНО: " + remoteFiles.length
+      ], "muted");
+    }
+
+    function whoamiCommand() {
+      if (!session) {
+        printBlock([
+          "УЧЁТНАЯ ЗАПИСЬ: НЕ АВТОРИЗОВАН (ПРОФАН)",
+          "ДОСТУП К ДАТАХРАНИЛИЩУ ЗАКРЫТ.",
+          "ИСПОЛЬЗУЙТЕ: login <имя> <код>  ИЛИ  register <имя> <код>"
+        ], "warning");
+        return;
+      }
+      printBlock([
+        "УЧЁТНАЯ ЗАПИСЬ: " + session.user.username,
+        "ИМЯ: " + session.user.displayName,
+        "УРОВЕНЬ ДОПУСКА: " + currentLevel() + " · " + levelName(currentLevel())
+      ], "muted");
+    }
+
+    function accessCommand() {
+      printBlock([
+        "ИЕРАРХИЯ ДОПУСКОВ КУЗНИЦЫ:",
+        "  0 · ПРОФАН          — без учётной записи; датахранилище скрыто",
+        "  1 · ЕПСИЛОН         — базовый допуск новых служителей",
+        "  2 · ДЕЛЬТА          — проверенные служители",
+        "  3 · ГАММА           — техножрецы",
+        "  4 · БЕТА            — старшие техножрецы",
+        "  5 · АЛЬФА           — логисы и магосы-специалисты",
+        "  6 · МАГОС-ДОМИНУС   — полный контроль и администрирование",
+        "",
+        "ЗАПИСЬ ВИДНА, ЕСЛИ ВАШ УРОВЕНЬ ≥ УРОВНЯ ЗАПИСИ."
+      ], "muted");
+    }
+
+    async function loginCommand(args) {
+      const username = args[0];
+      const password = args.slice(1).join(" ");
+      if (!username || !password) {
+        throw new Error("ИСПОЛЬЗОВАНИЕ: login <имя> <код>");
+      }
+      printLine("ПРОВЕРКА КОГТЕВОЙ ПЕЧАТИ...", "muted");
+      const payload = await apiFetch("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ username, password })
+      });
+      saveSession({ token: payload.token, user: payload.user });
+      reloadLocalFs();
+      await refreshRemoteFs();
+      cwd = "/archive";
+      updatePromptLabel();
+      printBlock([
+        "++ АУТЕНТИФИКАЦИЯ ПОДТВЕРЖДЕНА ++",
+        "ДОБРО ПОЖАЛОВАТЬ, " + payload.user.displayName + ".",
+        "УРОВЕНЬ ДОПУСКА: " + payload.user.accessLevel + " · " + levelName(payload.user.accessLevel),
+        "ДОСТУПНО ЗАПИСЕЙ: " + remoteFiles.length
+      ], "success");
+    }
+
+    async function registerCommand(args) {
+      const username = args[0];
+      const password = args[1];
+      const displayName = args.slice(2).join(" ");
+      if (!username || !password) {
+        throw new Error("ИСПОЛЬЗОВАНИЕ: register <имя> <код> [имя-дисплей]");
+      }
+      printLine("ВНЕСЕНИЕ В РЕЕСТР КУЗНИЦЫ...", "muted");
+      const payload = await apiFetch("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ username, password, displayName })
+      });
+      saveSession({ token: payload.token, user: payload.user });
+      reloadLocalFs();
+      await refreshRemoteFs();
+      cwd = "/archive";
+      updatePromptLabel();
+      printBlock([
+        "++ УЧЁТНАЯ ЗАПИСЬ СОЗДАНА ++",
+        "ИМЯ: " + payload.user.displayName,
+        "НАЧАЛЬНЫЙ ДОПУСК: " + payload.user.accessLevel + " · " + levelName(payload.user.accessLevel),
+        "ПОВЫШЕНИЕ ДОПУСКА — ПО САНКЦИИ МАГОСА-ДОМИНУС."
+      ], "success");
+    }
+
+    async function logoutCommand() {
+      if (!session) {
+        printLine("СЕАНС И ТАК НЕ АКТИВЕН.", "muted");
+        return;
+      }
+      try {
+        await apiFetch("/api/auth/logout", { method: "POST" });
+      } catch (_error) {
+        // сеанс мог истечь — игнорируем
+      }
+      saveSession(null);
+      reloadLocalFs();
+      await refreshRemoteFs();
+      cwd = "/archive";
+      updatePromptLabel();
+      printLine("СЕАНС ЗАВЕРШЁН. ВО СЛАВУ ОМНИССИИ.", "success");
+    }
+
+    function pwdCommand() {
+      printLine(cwd, "muted");
+    }
+
+    function lsCommand(targetPath) {
+      const resolved = targetPath ? normalizePath(targetPath, cwd) : cwd;
+      if (!isDirectory(resolved)) {
+        throw new Error("КАТАЛОГ НЕ НАЙДЕН: " + resolved);
+      }
+      printLine(resolved + ":", "success");
+      if (resolved !== "/") {
+        printLine("  ../", "muted");
+      }
+      const entries = listEntries(resolved);
+      if (!entries.length) {
+        printLine("  [пусто]", "muted");
+        if (!session && resolved.startsWith("/archive")) {
+          printLine("  (возможно, записи скрыты — выполните login)", "warning");
+        }
+        return;
+      }
+      entries.forEach(([name, isDir]) => {
+        const fullPath = normalizePath(name, resolved);
+        const remote = findRemoteFile(fullPath);
+        const suffix = remote ? "   [" + remote.minAccessName + "]" : "";
+        printLine("  " + name + (isDir ? "/" : "") + suffix, "muted");
+      });
+    }
+
+    function cdCommand(targetPath) {
+      const resolved = normalizePath(targetPath || "/archive", cwd);
+      if (!isDirectory(resolved)) {
+        throw new Error("КАТАЛОГ НЕ НАЙДЕН: " + resolved);
+      }
+      cwd = resolved;
+      updatePromptLabel();
+      printLine("ТЕКУЩИЙ КАТАЛОГ: " + resolved, "success");
+    }
+
+    async function catCommand(pathArg) {
+      if (!pathArg) throw new Error("ИСПОЛЬЗОВАНИЕ: cat <path>");
+      const resolved = normalizePath(pathArg, cwd);
+
+      if (dirnameOf(resolved) === "/apps") {
+        const name = basenameOf(resolved);
+        if (name === "terminal.app") {
+          printBlock(["ПРИЛОЖЕНИЕ: terminal.app", "МАРШРУТ: ЭТОТ ТЕРМИНАЛ"], "muted");
+          return;
+        }
+        if (name === "desktop.app") {
+          printBlock(["ПРИЛОЖЕНИЕ: desktop.app", "МАРШРУТ: РАБОЧИЙ СТОЛ КОГИТАТОРА", "ЗАПУСК: open desktop.app"], "muted");
+          return;
+        }
+        if (NAVIGATION_TARGETS[name]) {
+          printBlock(["ПРИЛОЖЕНИЕ: " + name, "МАРШРУТ: " + NAVIGATION_TARGETS[name], "ЗАПУСК: open " + name], "muted");
+          return;
+        }
+      }
+
+      const localNode = localFs.nodes[resolved];
+      if (localNode && localNode.type === "file") {
+        printRule();
+        printLine(localNode.content || "", "muted");
+        return;
+      }
+
+      // Запись датахранилища
+      const payload = await apiFetch("/api/file?path=" + encodeURIComponent(resolved));
+      printRule();
+      printLine("// " + payload.title, "bright");
+      printLine("// ДОПУСК: " + levelName(payload.minAccess) + " И ВЫШЕ", "muted");
+      printRule();
+      printBlock(String(payload.content || "").split("\n"), "muted");
+    }
+
+    async function openCommand(target) {
+      if (!target) throw new Error("ИСПОЛЬЗОВАНИЕ: open <path|app>");
+      if (target === "desktop.app" || target === "desktop") {
+        printLine("ПЕРЕХОД: РАБОЧИЙ СТОЛ КОГИТАТОРА", "success");
+        window.location.href = "/";
+        return;
+      }
+      if (NAVIGATION_TARGETS[target]) {
+        printLine("ПЕРЕХОД: " + NAVIGATION_TARGETS[target], "success");
+        window.open(NAVIGATION_TARGETS[target], "_blank");
+        return;
+      }
+      await catCommand(target);
+    }
+
+    function mkdirCommand(pathArg) {
+      if (!pathArg) throw new Error("ИСПОЛЬЗОВАНИЕ: mkdir <path>");
+      const target = normalizePath(pathArg, cwd);
+      ensureWritable(target);
+      if (isDirectory(target) || isFile(target)) {
+        throw new Error("ПУТЬ УЖЕ СУЩЕСТВУЕТ: " + target);
+      }
+      if (!isDirectory(dirnameOf(target))) {
+        throw new Error("РОДИТЕЛЬСКИЙ КАТАЛОГ НЕ НАЙДЕН.");
+      }
+      localFs.nodes[target] = { type: "dir" };
+      saveLocalFs(localFs);
+      printLine("КАТАЛОГ СОЗДАН: " + target, "success");
+    }
+
+    function mkfileCommand(pathArg, contentArgs) {
+      if (!pathArg) throw new Error("ИСПОЛЬЗОВАНИЕ: mkfile <path> <текст>");
+      const target = normalizePath(pathArg, cwd);
+      ensureWritable(target);
+      if (!isDirectory(dirnameOf(target))) {
+        throw new Error("РОДИТЕЛЬСКИЙ КАТАЛОГ НЕ НАЙДЕН.");
+      }
+      localFs.nodes[target] = { type: "file", content: contentArgs.join(" ") };
+      saveLocalFs(localFs);
+      printLine("ФАЙЛ СОЗДАН: " + target, "success");
+    }
+
+    function rmCommand(pathArg) {
+      if (!pathArg) throw new Error("ИСПОЛЬЗОВАНИЕ: rm <path>");
+      const target = normalizePath(pathArg, cwd);
+      ensureWritable(target);
+      if (!localFs.nodes[target]) {
+        throw new Error("ПУТЬ НЕ НАЙДЕН В ВАШЕЙ ОБЛАСТИ: " + target);
+      }
+      const prefix = target + "/";
+      Object.keys(localFs.nodes).forEach((nodePath) => {
+        if (nodePath === target || nodePath.startsWith(prefix)) {
+          delete localFs.nodes[nodePath];
+        }
+      });
+      saveLocalFs(localFs);
+      if (cwd === target || cwd.startsWith(prefix)) {
+        cwd = homeRoot();
+        updatePromptLabel();
+      }
+      printLine("УДАЛЕНО: " + target, "success");
+    }
+
+    // ===================== РЕДАКТОР =====================
+
+    function openEditor(state, initialContent) {
+      editorState = state;
+      editorTitle.textContent = state.mode === "publish" ? "publish // " + basenameOf(state.path) : "nano // " + basenameOf(state.path);
+      editorPath.textContent = state.mode === "publish"
+        ? state.path + " · допуск " + levelName(state.minAccess) + " · «" + state.title + "»"
+        : state.path;
+      editorHint.textContent = state.mode === "publish" ? "ЗАПИСЬ УЙДЁТ В ДАТАХРАНИЛИЩЕ" : "ЛОКАЛЬНЫЙ ФАЙЛ";
+      editorTextarea.value = initialContent || "";
+      editorOverlay.classList.add("show");
+      editorOverlay.setAttribute("aria-hidden", "false");
+      window.setTimeout(() => editorTextarea.focus(), 0);
+    }
+
+    function closeEditor() {
+      editorState = null;
+      editorOverlay.classList.remove("show");
+      editorOverlay.setAttribute("aria-hidden", "true");
+      editorTextarea.value = "";
+      promptInput.focus();
+    }
+
+    async function saveEditor() {
+      if (!editorState) return;
+      const state = editorState;
+      const content = editorTextarea.value;
+
+      if (state.mode === "nano") {
+        const node = localFs.nodes[state.path];
+        if (!node || node.type !== "file") {
+          printLine("ФАЙЛ НЕДОСТУПЕН ДЛЯ СОХРАНЕНИЯ: " + state.path, "error");
+          closeEditor();
+          return;
+        }
+        node.content = content;
+        saveLocalFs(localFs);
+        printLine("ФАЙЛ СОХРАНЁН: " + state.path, "success");
+        closeEditor();
+        return;
+      }
+
+      // publish
+      try {
+        await apiFetch("/api/admin/articles", {
+          method: "POST",
+          body: JSON.stringify({
+            path: state.path,
+            title: state.title,
+            minAccess: state.minAccess,
+            content
+          })
+        });
+        await refreshRemoteFs();
+        printLine("ЗАПИСЬ ОПУБЛИКОВАНА: " + state.path + " [" + levelName(state.minAccess) + "]", "success");
+        closeEditor();
+      } catch (error) {
+        printLine("ОШИБКА ПУБЛИКАЦИИ: " + error.message, "error");
+      }
+    }
+
+    function nanoCommand(pathArg) {
+      if (!pathArg) throw new Error("ИСПОЛЬЗОВАНИЕ: nano <path>");
+      const target = normalizePath(pathArg, cwd);
+      ensureWritable(target);
+      let node = localFs.nodes[target];
+      if (!node) {
+        if (!isDirectory(dirnameOf(target))) {
+          throw new Error("РОДИТЕЛЬСКИЙ КАТАЛОГ НЕ НАЙДЕН.");
+        }
+        node = { type: "file", content: "" };
+        localFs.nodes[target] = node;
+        saveLocalFs(localFs);
+      }
+      if (node.type !== "file") {
+        throw new Error("НЕ ЯВЛЯЕТСЯ ФАЙЛОМ: " + target);
+      }
+      openEditor({ mode: "nano", path: target }, node.content || "");
+      printLine("РЕДАКТОР ОТКРЫТ: " + target, "muted");
+    }
+
+    // ===================== АДМИН-КОМАНДЫ =====================
+
+    function requireAdminLocal() {
+      if (!isAdmin()) {
+        throw new Error("++ КОМАНДА ТРЕБУЕТ САНКЦИИ МАГОСА-ДОМИНУС ++");
+      }
+    }
+
+    async function usersCommand() {
+      requireAdminLocal();
+      const payload = await apiFetch("/api/admin/users");
+      printRule();
+      printLine("РЕЕСТР УЧЁТНЫХ ЗАПИСЕЙ КУЗНИЦЫ:", "success");
+      payload.users.forEach((user) => {
+        printLine(
+          "  " + user.username.padEnd(20) + " " + String(user.accessLevel) + " · " + user.accessName.padEnd(16) + " " + user.displayName,
+          "muted"
+        );
+      });
+    }
+
+    async function setlevelCommand(args) {
+      requireAdminLocal();
+      const username = args[0];
+      const level = Number(args[1]);
+      if (!username || !Number.isInteger(level)) {
+        throw new Error("ИСПОЛЬЗОВАНИЕ: setlevel <имя> <1-6>");
+      }
+      const payload = await apiFetch("/api/admin/users/level", {
+        method: "PUT",
+        body: JSON.stringify({ username, level })
+      });
+      printLine("ДОПУСК ОБНОВЛЁН: " + payload.user.username + " → " + payload.user.accessLevel + " · " + payload.user.accessName, "success");
+      if (session && payload.user.username === session.user.username) {
+        session.user = payload.user;
+        saveSession(session);
+        await refreshRemoteFs();
+      }
+    }
+
+    async function userdelCommand(args) {
+      requireAdminLocal();
+      const username = args[0];
+      if (!username) throw new Error("ИСПОЛЬЗОВАНИЕ: userdel <имя>");
+      await apiFetch("/api/admin/users/" + encodeURIComponent(username), { method: "DELETE" });
+      printLine("УЧЁТНАЯ ЗАПИСЬ УДАЛЕНА: " + username, "success");
+    }
+
+    async function recordsCommand() {
+      requireAdminLocal();
+      const payload = await apiFetch("/api/admin/articles");
+      printRule();
+      printLine("ПОЛНЫЙ РЕЕСТР ДАТАХРАНИЛИЩА:", "success");
+      payload.files.forEach((file) => {
+        printLine("  [" + file.minAccess + " · " + file.minAccessName + "] " + file.path, "muted");
+        printLine("      " + file.title, "muted");
+      });
+      if (!payload.files.length) {
+        printLine("  [датахранилище пусто]", "muted");
+      }
+    }
+
+    async function publishCommand(args) {
+      requireAdminLocal();
+      const pathArg = args[0];
+      const level = Number(args[1]);
+      const title = args.slice(2).join(" ").trim();
+      if (!pathArg || !Number.isInteger(level) || level < 1 || level > 6 || !title) {
+        throw new Error("ИСПОЛЬЗОВАНИЕ: publish <path> <1-6> <заголовок>");
+      }
+      const target = normalizePath(pathArg, cwd);
+      let existingContent = "";
+      try {
+        const payload = await apiFetch("/api/file?path=" + encodeURIComponent(target));
+        existingContent = payload.content || "";
+        printLine("НАЙДЕНА СУЩЕСТВУЮЩАЯ ЗАПИСЬ — ОНА БУДЕТ ОБНОВЛЕНА.", "warning");
+      } catch (_error) {
+        // новой записи нет — это нормально
+      }
+      openEditor({ mode: "publish", path: target, minAccess: level, title }, existingContent);
+      printLine("РЕДАКТОР ПУБЛИКАЦИИ ОТКРЫТ: " + target, "muted");
+    }
+
+    async function rmrecCommand(args) {
+      requireAdminLocal();
+      const pathArg = args[0];
+      if (!pathArg) throw new Error("ИСПОЛЬЗОВАНИЕ: rmrec <path>");
+      const target = normalizePath(pathArg, cwd);
+      await apiFetch("/api/admin/articles?path=" + encodeURIComponent(target), { method: "DELETE" });
+      await refreshRemoteFs();
+      printLine("ЗАПИСЬ УДАЛЕНА ИЗ ДАТАХРАНИЛИЩА: " + target, "success");
+    }
+
+    // ===================== ПРОЧЕЕ =====================
+
+    function themeCommand(name) {
+      const normalized = String(name || "").toLowerCase();
+      if (!THEMES[normalized]) {
+        throw new Error("ИСПОЛЬЗОВАНИЕ: theme <red|amber|green|blue>");
+      }
+      document.body.dataset.theme = normalized;
+      localStorage.setItem(THEME_KEY, normalized);
+      printLine("ТЕМА ТЕРМИНАЛА: " + THEMES[normalized], "success");
+    }
+
+    function litanyCommand() {
+      printBlock([
+        "++ ЛИТАНИЯ АКТИВАЦИИ ++",
+        "От злобы Вечной Тьмы — избави нас, Омниссия.",
+        "От гнева духа машины — избави нас, Омниссия.",
+        "Плоть слаба. Железо вечно.",
+        "01001111 01001101 01001110 01001001"
+      ], "bright");
+    }
+
+    function machineSpiritCommand() {
+      const responses = [
+        "ДУХ МАШИНЫ УМИРОТВОРЁН. ПРОДОЛЖАЙТЕ СЛУЖЕНИЕ.",
+        "ДУХ МАШИНЫ ТРЕБУЕТ СВЯЩЕННЫХ МАСЕЛ.",
+        "ДУХ МАШИНЫ ОДОБРЯЕТ ВАШЕ ПОЧТЕНИЕ.",
+        "ДУХ МАШИНЫ МОЛЧИТ. ПРОЧТИТЕ ЛИТАНИЮ.",
+        "ДУХ МАШИНЫ ПОМНИТ ВСЁ."
+      ];
+      printLine(responses[Math.floor(Math.random() * responses.length)], "bright");
+    }
+
+    function binaryCommand(args) {
+      const text = args.join(" ");
+      if (!text) throw new Error("ИСПОЛЬЗОВАНИЕ: binary <текст>");
+      const encoded = Array.from(new TextEncoder().encode(text))
+        .map((byte) => byte.toString(2).padStart(8, "0"))
+        .join(" ");
+      printLine(encoded, "muted");
+    }
+
+    // ===================== АВТОДОПОЛНЕНИЕ =====================
+
+    function buildPathCandidates(rawToken) {
+      const token = rawToken || "";
+      const endsWithSlash = token.endsWith("/");
+      const lastSlash = token.lastIndexOf("/");
+      const prefixBase = lastSlash >= 0 ? token.slice(0, lastSlash + 1) : "";
+      const partial = endsWithSlash ? "" : token.slice(lastSlash + 1);
+      const searchDir = token
+        ? normalizePath(endsWithSlash ? token : (prefixBase || "."), cwd)
+        : cwd;
+      if (!isDirectory(searchDir)) return [];
+      return listEntries(searchDir)
+        .filter(([name]) => name.toLowerCase().startsWith(partial.toLowerCase()))
+        .map(([name, isDir]) => prefixBase + name + (isDir ? "/" : ""));
+    }
+
+    function completeInput() {
+      const rawValue = promptInput.value;
+      const endsWithSpace = /\s$/.test(rawValue);
+      const parts = rawValue.trim() ? rawValue.trim().split(/\s+/) : [];
+      const currentToken = endsWithSpace ? "" : (parts[parts.length - 1] || "");
+      const activeIndex = endsWithSpace ? parts.length : Math.max(parts.length - 1, 0);
+      const command = (parts[0] || "").toLowerCase();
+      let candidates = [];
+
+      if (activeIndex === 0) {
+        candidates = COMMAND_NAMES.filter((name) => name.startsWith(currentToken.toLowerCase()));
+      } else if (command === "theme" && activeIndex === 1) {
+        candidates = Object.keys(THEMES).filter((name) => name.startsWith(currentToken.toLowerCase()));
+      } else if (["cd", "ls", "dir", "cat", "open", "nano", "mkdir", "rm", "rmrec", "publish"].includes(command)) {
+        candidates = buildPathCandidates(currentToken);
+      }
+
+      if (!candidates.length) return;
+      const completion = candidates[0];
+      const base = endsWithSpace ? rawValue : rawValue.slice(0, rawValue.length - currentToken.length);
+      promptInput.value = base + completion;
+    }
+
+    // ===================== ДИСПЕТЧЕР =====================
+
+    async function executeCommand(rawInput) {
+      const trimmed = String(rawInput || "").trim();
+      printCommandLine(trimmed);
+      if (!trimmed) return;
+      pushHistory(trimmed);
+
+      const parts = trimmed.split(/\s+/);
+      const command = parts[0].toLowerCase();
+      const args = parts.slice(1);
+
+      try {
+        switch (command) {
+          case "help": listHelp(); break;
+          case "clear":
+          case "cls": screen.innerHTML = ""; break;
+          case "status": showStatus(); break;
+          case "whoami": whoamiCommand(); break;
+          case "access": accessCommand(); break;
+          case "date": printLine(new Date().toLocaleString("ru-RU"), "muted"); break;
+          case "login": await loginCommand(args); break;
+          case "register": await registerCommand(args); break;
+          case "logout": await logoutCommand(); break;
+          case "pwd": pwdCommand(); break;
+          case "ls":
+          case "dir": lsCommand(args[0]); break;
+          case "cd": cdCommand(args[0]); break;
+          case "cat": await catCommand(args[0]); break;
+          case "open": await openCommand(args[0]); break;
+          case "mkdir": mkdirCommand(args[0]); break;
+          case "mkfile": mkfileCommand(args[0], args.slice(1)); break;
+          case "nano": nanoCommand(args[0]); break;
+          case "rm": rmCommand(args[0]); break;
+          case "users": await usersCommand(); break;
+          case "setlevel": await setlevelCommand(args); break;
+          case "userdel": await userdelCommand(args); break;
+          case "records": await recordsCommand(); break;
+          case "publish": await publishCommand(args); break;
+          case "rmrec": await rmrecCommand(args); break;
+          case "theme": themeCommand(args[0]); break;
+          case "echo": printLine(args.join(" "), "muted"); break;
+          case "litany": litanyCommand(); break;
+          case "machine-spirit": machineSpiritCommand(); break;
+          case "binary": binaryCommand(args); break;
+          default:
+            printLine("НЕИЗВЕСТНАЯ КОМАНДА: " + command + " (help — список команд)", "error");
+        }
+      } catch (error) {
+        printLine(String(error.message || error), "error");
+      }
+    }
+
+    // ===================== СОБЫТИЯ =====================
+
+    promptInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        const value = promptInput.value;
+        promptInput.value = "";
+        executeCommand(value);
+        return;
+      }
+      if (event.key === "Tab") {
+        event.preventDefault();
+        completeInput();
+        return;
+      }
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        const history = loadHistory();
+        if (!history.length) return;
+        if (historyIndex === -1) {
+          historyDraft = promptInput.value;
+          historyIndex = history.length - 1;
+        } else if (historyIndex > 0) {
+          historyIndex -= 1;
+        }
+        promptInput.value = history[historyIndex] || "";
+        return;
+      }
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        const history = loadHistory();
+        if (historyIndex === -1) return;
+        if (historyIndex < history.length - 1) {
+          historyIndex += 1;
+          promptInput.value = history[historyIndex] || "";
+        } else {
+          historyIndex = -1;
+          promptInput.value = historyDraft;
+        }
+        return;
+      }
+    });
+
+    editorTextarea.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        printLine("РЕДАКТОР ЗАКРЫТ БЕЗ СОХРАНЕНИЯ.", "muted");
+        closeEditor();
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        saveEditor();
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      if (editorOverlay.classList.contains("show")) return;
+      if (window.getSelection && String(window.getSelection())) return;
+      if (event.target.closest("a, button, input, textarea")) return;
+      promptInput.focus();
+    });
+
+    window.setInterval(() => {
+      clockLabel.textContent = new Intl.DateTimeFormat("ru-RU", {
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      }).format(new Date());
+    }, 1000);
+
+    // ===================== ЗАГРУЗКА =====================
+
+    async function boot() {
+      const storedTheme = localStorage.getItem(THEME_KEY);
+      if (storedTheme && THEMES[storedTheme]) {
+        document.body.dataset.theme = storedTheme;
+      }
+
+      refreshIdentityLabels();
+      updatePromptLabel();
+
+      printBlock([
+        "++ 01001111 01001101 01001110 01001001 01010011 01010011 01001001 01000001 01001000 ++",
+        "НООСФЕРНЫЙ КОГИТАТОР ДАТАХРАНИЛИЩА КУЗНИЦЫ · ВЕРСИЯ M41.7",
+        "ВОЗНОШЕНИЕ ЛИТАНИИ АКТИВАЦИИ... ПРИНЯТО.",
+        "ДУХ МАШИНЫ: УМИРОТВОРЁН."
+      ], "bright");
+      printRule();
+
+      try {
+        const health = await fetch("/api/health").then((response) => response.json());
+        storageLabel.textContent = health.postgres
+          ? "ХРАНИЛИЩЕ: POSTGRESQL · СВЯЗЬ УСТАНОВЛЕНА"
+          : "ХРАНИЛИЩЕ: ВРЕМЕННОЕ (БЕЗ БАЗЫ ДАННЫХ)";
+        if (!health.postgres) {
+          printLine("ВНИМАНИЕ: DATABASE_URL НЕ ЗАДАН — ДАННЫЕ НЕ СОХРАНЯЮТСЯ МЕЖДУ ПЕРЕЗАПУСКАМИ.", "warning");
+        }
+      } catch (_error) {
+        storageLabel.textContent = "ХРАНИЛИЩЕ: НЕДОСТУПНО";
+      }
+
+      await validateSession();
+      await refreshRemoteFs();
+      refreshIdentityLabels();
+
+      if (session) {
+        printBlock([
+          "СЕАНС ВОССТАНОВЛЕН: " + session.user.displayName,
+          "УРОВЕНЬ ДОПУСКА: " + currentLevel() + " · " + levelName(currentLevel()),
+          "ДОСТУПНО ЗАПИСЕЙ: " + remoteFiles.length
+        ], "success");
+      } else {
+        printBlock([
+          "ВЫ НЕ АВТОРИЗОВАНЫ. ДАТАХРАНИЛИЩЕ СКРЫТО.",
+          "  register <имя> <код>   — внесение в реестр кузницы (допуск ЕПСИЛОН)",
+          "  login <имя> <код>      — вход по когтевой печати",
+          "  help                   — полный список команд"
+        ], "warning");
+      }
+      printRule();
+      promptInput.focus();
+    }
+
+    boot();
+  </script>
+</body>
+</html>
