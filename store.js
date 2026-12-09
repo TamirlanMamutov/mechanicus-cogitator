@@ -31,14 +31,15 @@ function nowIso() {
 
 async function init() {
   if (!isPostgresEnabled) {
-    if (memory.articles.size === 0) {
-      for (const article of SEED_ARTICLES) {
+    for (const article of SEED_ARTICLES) {
+      if (!memory.articles.has(article.path)) {
         memory.articles.set(article.path, {
           id: memory.nextArticleId++,
           path: article.path,
           title: article.title,
           min_access: article.minAccess,
           content: article.content,
+          source_url: article.sourceUrl || null,
           created_at: nowIso(),
           updated_at: nowIso()
         });
@@ -74,21 +75,21 @@ async function init() {
       title TEXT NOT NULL,
       min_access INTEGER NOT NULL DEFAULT 1,
       content TEXT NOT NULL DEFAULT '',
+      source_url TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
 
-  const { rows } = await pool.query("SELECT COUNT(*)::int AS count FROM cogitator_articles");
-  if (rows[0].count === 0) {
-    for (const article of SEED_ARTICLES) {
-      await pool.query(
-        `INSERT INTO cogitator_articles (path, title, min_access, content)
-         VALUES ($1, $2, $3, $4)
-         ON CONFLICT (path) DO NOTHING`,
-        [article.path, article.title, article.minAccess, article.content]
-      );
-    }
+  await pool.query("ALTER TABLE cogitator_articles ADD COLUMN IF NOT EXISTS source_url TEXT");
+
+  for (const article of SEED_ARTICLES) {
+    await pool.query(
+      `INSERT INTO cogitator_articles (path, title, min_access, content, source_url)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (path) DO NOTHING`,
+      [article.path, article.title, article.minAccess, article.content, article.sourceUrl || null]
+    );
   }
 
   return { postgres: true };
@@ -252,7 +253,7 @@ async function listAllArticles() {
     return Array.from(memory.articles.values()).sort((a, b) => a.path.localeCompare(b.path));
   }
   const { rows } = await pool.query(
-    `SELECT id, path, title, min_access, created_at, updated_at
+    `SELECT id, path, title, min_access, source_url, created_at, updated_at
      FROM cogitator_articles ORDER BY path`
   );
   return rows;
@@ -269,7 +270,7 @@ async function getArticle(path) {
   return rows[0] || null;
 }
 
-async function upsertArticle({ path, title, minAccess, content }) {
+async function upsertArticle({ path, title, minAccess, content, sourceUrl }) {
   if (!isPostgresEnabled) {
     const existing = memory.articles.get(path);
     const article = {
@@ -278,6 +279,7 @@ async function upsertArticle({ path, title, minAccess, content }) {
       title,
       min_access: minAccess,
       content,
+      source_url: sourceUrl || null,
       created_at: existing ? existing.created_at : nowIso(),
       updated_at: nowIso()
     };
@@ -285,15 +287,16 @@ async function upsertArticle({ path, title, minAccess, content }) {
     return article;
   }
   const { rows } = await pool.query(
-    `INSERT INTO cogitator_articles (path, title, min_access, content)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO cogitator_articles (path, title, min_access, content, source_url)
+     VALUES ($1, $2, $3, $4, $5)
      ON CONFLICT (path) DO UPDATE
        SET title = EXCLUDED.title,
            min_access = EXCLUDED.min_access,
            content = EXCLUDED.content,
+           source_url = EXCLUDED.source_url,
            updated_at = NOW()
      RETURNING *`,
-    [path, title, minAccess, content]
+    [path, title, minAccess, content, sourceUrl || null]
   );
   return rows[0];
 }

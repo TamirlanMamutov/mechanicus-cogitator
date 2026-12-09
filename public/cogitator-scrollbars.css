@@ -1,0 +1,86 @@
+:root {
+  --cog-scrollbar-size: 10px;
+  --cog-scrollbar-track: rgba(13, 5, 2, 0.92);
+  --cog-scrollbar-track-edge: rgba(126, 66, 34, 0.34);
+  --cog-scrollbar-thumb-top: #ffb36b;
+  --cog-scrollbar-thumb-mid: #d4702a;
+  --cog-scrollbar-thumb-bottom: #78330f;
+  --cog-scrollbar-thumb-edge: rgba(255, 196, 154, 0.45);
+}
+
+html,
+body,
+#screen,
+.file-area,
+.task-list,
+.info-panel,
+#output-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #d4702a var(--cog-scrollbar-track);
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#screen::-webkit-scrollbar,
+.file-area::-webkit-scrollbar,
+.task-list::-webkit-scrollbar,
+.info-panel::-webkit-scrollbar,
+#output-scroll::-webkit-scrollbar {
+  width: var(--cog-scrollbar-size);
+  height: var(--cog-scrollbar-size);
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track,
+#screen::-webkit-scrollbar-track,
+.file-area::-webkit-scrollbar-track,
+.task-list::-webkit-scrollbar-track,
+.info-panel::-webkit-scrollbar-track,
+#output-scroll::-webkit-scrollbar-track {
+  background:
+    linear-gradient(to bottom, rgba(255, 138, 92, 0.12), rgba(255, 138, 92, 0.02) 18%, rgba(255, 138, 92, 0.08) 100%),
+    repeating-linear-gradient(to bottom, rgba(170, 90, 45, 0.18) 0px, rgba(170, 90, 45, 0.18) 1px, transparent 7px, transparent 14px),
+    var(--cog-scrollbar-track);
+  border-left: 1px solid var(--cog-scrollbar-track-edge);
+  box-shadow: inset 0 0 0 1px rgba(35, 14, 6, 0.95);
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb,
+#screen::-webkit-scrollbar-thumb,
+.file-area::-webkit-scrollbar-thumb,
+.task-list::-webkit-scrollbar-thumb,
+.info-panel::-webkit-scrollbar-thumb,
+#output-scroll::-webkit-scrollbar-thumb {
+  background:
+    linear-gradient(to bottom, var(--cog-scrollbar-thumb-top) 0%, var(--cog-scrollbar-thumb-mid) 45%, var(--cog-scrollbar-thumb-bottom) 100%);
+  border: 1px solid var(--cog-scrollbar-thumb-edge);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 223, 196, 0.18),
+    0 0 10px rgba(255, 138, 92, 0.3);
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover,
+#screen::-webkit-scrollbar-thumb:hover,
+.file-area::-webkit-scrollbar-thumb:hover,
+.task-list::-webkit-scrollbar-thumb:hover,
+.info-panel::-webkit-scrollbar-thumb:hover,
+#output-scroll::-webkit-scrollbar-thumb:hover {
+  background:
+    linear-gradient(to bottom, #ffd29c 0%, #f08a30 42%, #99501a 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 240, 224, 0.24),
+    0 0 14px rgba(255, 138, 92, 0.42);
+}
+
+html::-webkit-scrollbar-corner,
+body::-webkit-scrollbar-corner,
+#screen::-webkit-scrollbar-corner,
+.file-area::-webkit-scrollbar-corner,
+.task-list::-webkit-scrollbar-corner,
+.info-panel::-webkit-scrollbar-corner,
+#output-scroll::-webkit-scrollbar-corner {
+  background: #120502;
+}

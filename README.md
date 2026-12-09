@@ -113,13 +113,35 @@ publish /archive/personnel/<имя>.rec <уровень 1-6> <Заголовок
 Откроется редактор — вставьте текст записи, Ctrl+S. Запись немедленно появится
 в датахранилище для всех пользователей с достаточным допуском.
 
+## Записи из Google Docs (внешний архив)
+
+Запись можно привязать к внешнему документу — содержимое (с форматированием:
+заголовки, жирный/курсив, списки, таблицы) загружается при каждом обращении:
+
+```
+publish-doc /archive/records/<имя>.rec <уровень 1-6> <url> <Заголовок>
+```
+
+Поддерживаются два типа URL (как в death-korps-of-krieg):
+
+1. **Прямая ссылка на Google Docs** (`https://docs.google.com/document/d/...`).
+   Документ должен быть открыт для чтения: Настройки доступа →
+   «Все, у кого есть ссылка» → «Читатель». Сервер забирает HTML-экспорт
+   документа и сохраняет форматирование.
+2. **Google Apps Script Web App** (`https://script.google.com/macros/...`),
+   возвращающий JSON формата `{title, content | contentHtml | sections:[...]}`
+   — тот же формат, что использует ARCHIVE_DOC_API_URL в death-korps-of-krieg.
+
+Если внешний архив недоступен, показывается локальная копия (`content` записи)
+с предупреждением о сбое синхронизации.
+
 Либо через API (для скриптовой загрузки):
 
 ```bash
 curl -X POST https://<домен>/api/admin/articles \
   -H "Authorization: Bearer <токен-сессии>" \
   -H "Content-Type: application/json" \
-  -d '{"path":"/archive/records/example.rec","title":"ЗАГОЛОВОК","minAccess":2,"content":"ТЕКСТ"}'
+  -d '{"path":"/archive/records/example.rec","title":"ЗАГОЛОВОК","minAccess":2,"content":"ТЕКСТ","sourceUrl":"https://docs.google.com/document/d/<id>/edit"}'
 ```
 
 ++ ЗНАНИЕ ЕСТЬ СИЛА. ОХРАНЯЙ ЕГО ХОРОШО. ++

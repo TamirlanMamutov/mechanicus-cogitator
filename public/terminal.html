@@ -4,11 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>++ НООСФЕРНЫЙ КОГИТАТОР · АДЕПТУС МЕХАНИКУС ++</title>
+  <link rel="stylesheet" href="/cogitator-scrollbars.css" />
   <style>
     :root {
       --bg: #090302;
-      --panel: rgba(18, 6, 3, 0.97);
-      --panel-strong: rgba(26, 9, 4, 0.98);
+      --panel: rgba(18, 6, 3, 0.74);
+      --panel-strong: rgba(26, 9, 4, 0.84);
       --line: rgba(158, 74, 32, 0.45);
       --line-strong: rgba(255, 180, 130, 0.82);
       --text: #ff8a5c;
@@ -24,8 +25,8 @@
 
     body[data-theme="amber"] {
       --bg: #0a0602;
-      --panel: rgba(18, 10, 4, 0.97);
-      --panel-strong: rgba(24, 12, 5, 0.98);
+      --panel: rgba(18, 10, 4, 0.74);
+      --panel-strong: rgba(24, 12, 5, 0.84);
       --line: rgba(180, 111, 29, 0.45);
       --line-strong: rgba(255, 216, 157, 0.82);
       --text: #f6c46e;
@@ -39,8 +40,8 @@
 
     body[data-theme="green"] {
       --bg: #030503;
-      --panel: rgba(6, 11, 6, 0.96);
-      --panel-strong: rgba(8, 14, 8, 0.98);
+      --panel: rgba(6, 11, 6, 0.74);
+      --panel-strong: rgba(8, 14, 8, 0.84);
       --line: rgba(94, 140, 58, 0.45);
       --line-strong: rgba(193, 238, 139, 0.82);
       --text: #aef46e;
@@ -54,8 +55,8 @@
 
     body[data-theme="blue"] {
       --bg: #02060a;
-      --panel: rgba(4, 10, 18, 0.97);
-      --panel-strong: rgba(6, 13, 22, 0.98);
+      --panel: rgba(4, 10, 18, 0.74);
+      --panel-strong: rgba(6, 13, 22, 0.84);
       --line: rgba(70, 116, 180, 0.42);
       --line-strong: rgba(177, 214, 255, 0.82);
       --text: #92c9ff;
@@ -452,7 +453,7 @@
       "login", "register", "logout",
       "pwd", "ls", "dir", "cd", "cat", "open",
       "mkdir", "mkfile", "nano", "rm",
-      "users", "setlevel", "userdel", "records", "publish", "rmrec",
+      "users", "setlevel", "userdel", "records", "publish", "publish-doc", "rmrec",
       "theme", "echo", "litany", "machine-spirit", "binary"
     ];
 
@@ -830,6 +831,7 @@
           "userdel <имя>                 удалить учётную запись",
           "records                       все записи датахранилища (с уровнями)",
           "publish <path> <1-6> <заголовок>  создать/обновить запись (редактор)",
+          "publish-doc <path> <1-6> <url> <заголовок>  запись из Google Docs / web app",
           "rmrec <path>                  удалить запись датахранилища"
         );
       }
@@ -1016,6 +1018,12 @@
       printRule();
       printLine("// " + payload.title, "bright");
       printLine("// ДОПУСК: " + levelName(payload.minAccess) + " И ВЫШЕ", "muted");
+      if (payload.sourceUrl) {
+        printLine("// ИСТОЧНИК: ВНЕШНИЙ АРХИВ" + (payload.syncError ? "" : " · СИНХРОНИЗИРОВАНО"), "muted");
+      }
+      if (payload.syncError) {
+        printLine("⚠ ВНЕШНИЙ АРХИВ НЕДОСТУПЕН: " + payload.syncError + " ПОКАЗАНА ЛОКАЛЬНАЯ КОПИЯ.", "warning");
+      }
       printRule();
       printBlock(String(payload.content || "").split("\n"), "muted");
     }
@@ -1247,6 +1255,28 @@
       printLine("РЕДАКТОР ПУБЛИКАЦИИ ОТКРЫТ: " + target, "muted");
     }
 
+    async function publishDocCommand(args) {
+      requireAdminLocal();
+      const pathArg = args[0];
+      const level = Number(args[1]);
+      const url = args[2];
+      const title = args.slice(3).join(" ").trim();
+      if (!pathArg || !Number.isInteger(level) || level < 1 || level > 6 || !url || !/^https?:\/\//i.test(url) || !title) {
+        throw new Error("ИСПОЛЬЗОВАНИЕ: publish-doc <path> <1-6> <url> <заголовок>");
+      }
+      const target = normalizePath(pathArg, cwd);
+      await apiFetch("/api/admin/articles", {
+        method: "POST",
+        body: JSON.stringify({ path: target, title, minAccess: level, sourceUrl: url, content: "" })
+      });
+      await refreshRemoteFs();
+      printBlock([
+        "ЗАПИСЬ ПРИВЯЗАНА К ВНЕШНЕМУ АРХИВУ: " + target + " [" + levelName(level) + "]",
+        "ИСТОЧНИК: " + url,
+        "СОДЕРЖИМОЕ БУДЕТ ЗАГРУЖАТЬСЯ ПРИ КАЖДОМ ОБРАЩЕНИИ."
+      ], "success");
+    }
+
     async function rmrecCommand(args) {
       requireAdminLocal();
       const pathArg = args[0];
@@ -1329,7 +1359,7 @@
         candidates = COMMAND_NAMES.filter((name) => name.startsWith(currentToken.toLowerCase()));
       } else if (command === "theme" && activeIndex === 1) {
         candidates = Object.keys(THEMES).filter((name) => name.startsWith(currentToken.toLowerCase()));
-      } else if (["cd", "ls", "dir", "cat", "open", "nano", "mkdir", "rm", "rmrec", "publish"].includes(command)) {
+      } else if (["cd", "ls", "dir", "cat", "open", "nano", "mkdir", "rm", "rmrec", "publish", "publish-doc"].includes(command)) {
         candidates = buildPathCandidates(currentToken);
       }
 
@@ -1378,6 +1408,7 @@
           case "userdel": await userdelCommand(args); break;
           case "records": await recordsCommand(); break;
           case "publish": await publishCommand(args); break;
+          case "publish-doc": await publishDocCommand(args); break;
           case "rmrec": await rmrecCommand(args); break;
           case "theme": themeCommand(args[0]); break;
           case "echo": printLine(args.join(" "), "muted"); break;

@@ -122,6 +122,234 @@ function normalizeArticlePath(value) {
   return `/${parts.join("/")}`;
 }
 
+// ===== Внешние документы (Google Docs / Apps Script) — по образцу death-korps-of-krieg =====
+
+const EXTERNAL_DOC_CACHE_TTL_MS = 60_000;
+const externalDocCache = new Map(); // url -> { data, expiresAt }
+
+const ALLOWED_DOC_TAGS = new Set([
+  "p", "br", "hr", "strong", "em", "u", "b", "i", "s", "sup", "sub",
+  "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "ul", "ol", "li",
+  "table", "thead", "tbody", "tr", "td", "th", "a", "img"
+]);
+
+function escapeHtml(value) {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function decodeEntities(value) {
+  return String(value || "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#(\d+);/g, (_m, code) => {
+      try { return String.fromCodePoint(Number(code)); } catch (_e) { return ""; }
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_m, code) => {
+      try { return String.fromCodePoint(parseInt(code, 16)); } catch (_e) { return ""; }
+    })
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&");
+}
+
+// Пропускает только разрешённые теги и безопасные атрибуты.
+function filterDocTags(html) {
+  return String(html || "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<(\/?)([a-zA-Z0-9]+)((?:[^>"']|"[^"]*"|'[^']*')*)>/g, (_m, slash, tag, attrs) => {
+      const name = tag.toLowerCase();
+      if (!ALLOWED_DOC_TAGS.has(name)) return "";
+      if (slash) return `</${name}>`;
+      let keep = "";
+      if (name === "a") {
+        let href = (attrs.match(/href="([^"]*)"/i) || [])[1] || "";
+        const redirect = href.match(/^https?:\/\/www\.google\.com\/url\?q=([^&]+)/);
+        if (redirect) {
+          try { href = decodeURIComponent(redirect[1]); } catch (_e) { /* keep as-is */ }
+        }
+        if (/^https?:\/\//i.test(href)) {
+          keep = ` href="${escapeHtml(href)}" target="_blank" rel="noreferrer noopener"`;
+        }
+      }
+      if (name === "img") {
+        const src = (attrs.match(/src="([^"]*)"/i) || [])[1] || "";
+        if (!/^https?:\/\//i.test(src)) return "";
+        const alt = (attrs.match(/alt="([^"]*)"/i) || [])[1] || "";
+        keep = ` src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" style="max-width:100%;height:auto;"`;
+      }
+      if (name === "td" || name === "th") {
+        const colspan = (attrs.match(/colspan="(\d+)"/i) || [])[1];
+        const rowspan = (attrs.match(/rowspan="(\d+)"/i) || [])[1];
+        if (colspan) keep += ` colspan="${colspan}"`;
+        if (rowspan) keep += ` rowspan="${rowspan}"`;
+      }
+      return `<${name}${keep}>`;
+    })
+    .replace(/<p>(?:\s|&nbsp;)*<\/p>/gi, "");
+}
+
+function htmlToPlainText(html) {
+  const text = String(html || "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<hr[^>]*>/gi, "\n──────────\n")
+    .replace(/<li[^>]*>/gi, " — ")
+    .replace(/<\/(p|h[1-6]|li|tr|blockquote|div)>/gi, "\n")
+    .replace(/<[^>]+>/g, "");
+  return decodeEntities(text)
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+// Разбирает HTML-экспорт Google Docs: классы жирности/курсива превращает в теги.
+function parseGoogleDocHtml(fullHtml) {
+  const titleMatch = fullHtml.match(/<title>([\s\S]*?)<\/title>/i);
+  const title = titleMatch ? decodeEntities(titleMatch[1]).trim() : "";
+
+  const styleText = (fullHtml.match(/<style[^>]*>([\s\S]*?)<\/style>/gi) || [])
+    .map((block) => block.replace(/<\/?style[^>]*>/gi, ""))
+    .join("\n");
+
+  const boldClasses = new Set();
+  const italicClasses = new Set();
+  const underlineClasses = new Set();
+  const ruleRegex = /\.([a-zA-Z0-9_-]+)\s*\{([^}]*)\}/g;
+  let rule;
+  while ((rule = ruleRegex.exec(styleText)) !== null) {
+    const [, className, body] = rule;
+    if (/font-weight\s*:\s*(700|bold)/i.test(body)) boldClasses.add(className);
+    if (/font-style\s*:\s*italic/i.test(body)) italicClasses.add(className);
+    if (/text-decoration\s*:[^;]*underline/i.test(body)) underlineClasses.add(className);
+  }
+
+  const bodyMatch = fullHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+  let body = bodyMatch ? bodyMatch[1] : fullHtml;
+
+  // Итеративно разворачиваем "листовые" span-ы (без вложенных span).
+  for (let pass = 0; pass < 30; pass++) {
+    const next = body.replace(
+      /<span\b([^>]*)>((?:(?!<\/?span\b)[\s\S])*?)<\/span>/gi,
+      (_m, attrs, inner) => {
+        const classAttr = (attrs.match(/class="([^"]*)"/i) || [])[1] || "";
+        const classes = classAttr.split(/\s+/).filter(Boolean);
+        let open = "";
+        let close = "";
+        if (classes.some((c) => boldClasses.has(c))) { open += "<strong>"; close = "</strong>" + close; }
+        if (classes.some((c) => italicClasses.has(c))) { open += "<em>"; close = "</em>" + close; }
+        if (classes.some((c) => underlineClasses.has(c))) { open += "<u>"; close = "</u>" + close; }
+        return open + inner + close;
+      }
+    );
+    if (next === body) break;
+    body = next;
+  }
+
+  const html = filterDocTags(body);
+  return { title, html, text: htmlToPlainText(html) };
+}
+
+// Собирает HTML из JSON-ответа Apps Script Web App (формат death-korps-of-krieg).
+function buildDocFromScriptPayload(data) {
+  const title = typeof data.title === "string" ? data.title : "";
+
+  if (Array.isArray(data.sections) && data.sections.length) {
+    const html = data.sections.map((section) => {
+      const heading = escapeHtml(section.heading || "Без названия");
+      const rich = section.contentHtml || section.content_html || section.html || section.bodyHtml || section.body_html || "";
+      const bodyHtml = rich
+        ? filterDocTags(rich)
+        : String(section.content || "")
+            .replace(/\r\n/g, "\n")
+            .split(/\n{2,}/)
+            .map((p) => p.trim())
+            .filter(Boolean)
+            .map((p) => `<p>${escapeHtml(p)}</p>`)
+            .join("");
+      return `<h2>${heading}</h2>${bodyHtml || "<p>[ПУСТО]</p>"}`;
+    }).join("");
+    return { title, html, text: htmlToPlainText(html) };
+  }
+
+  const rich = data.contentHtml || data.content_html || data.html;
+  if (typeof rich === "string") {
+    const html = filterDocTags(rich);
+    return { title, html, text: htmlToPlainText(html) };
+  }
+
+  if (typeof data.content === "string") {
+    const html = String(data.content)
+      .replace(/\r\n/g, "\n")
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .map((p) => `<p>${escapeHtml(p)}</p>`)
+      .join("");
+    return { title, html, text: data.content.trim() };
+  }
+
+  throw new Error("JSON получен, но поля content или sections отсутствуют.");
+}
+
+function resolveSourceUrl(rawUrl) {
+  const url = String(rawUrl || "").trim();
+  const gdoc = url.match(/^https?:\/\/docs\.google\.com\/document\/d\/([a-zA-Z0-9_-]+)/);
+  if (gdoc) {
+    return { type: "gdoc", url: `https://docs.google.com/document/d/${gdoc[1]}/export?format=html` };
+  }
+  if (/^https?:\/\/script\.google(?:usercontent)?\.com\//.test(url)) {
+    return { type: "script", url };
+  }
+  return { type: "raw", url };
+}
+
+async function fetchExternalDoc(sourceUrl) {
+  const cached = externalDocCache.get(sourceUrl);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data;
+  }
+
+  const resolved = resolveSourceUrl(sourceUrl);
+  const response = await fetch(resolved.url, {
+    method: "GET",
+    headers: { Accept: resolved.type === "script" ? "application/json" : "text/html,application/json" },
+    redirect: "follow"
+  });
+
+  if (!response.ok) {
+    throw new Error(`Внешний архив ответил HTTP ${response.status}. Проверьте доступ к документу по ссылке.`);
+  }
+
+  const rawText = await response.text();
+  let data;
+
+  if (resolved.type === "gdoc") {
+    data = parseGoogleDocHtml(rawText);
+  } else {
+    try {
+      data = buildDocFromScriptPayload(JSON.parse(rawText));
+    } catch (error) {
+      if (resolved.type === "script") {
+        throw new Error("Ответ web app не является валидным JSON (формат death-korps-of-krieg).");
+      }
+      if (/<html[\s>]/i.test(rawText)) {
+        data = parseGoogleDocHtml(rawText);
+      } else {
+        data = { title: "", html: null, text: rawText.trim() };
+      }
+    }
+  }
+
+  externalDocCache.set(sourceUrl, { data, expiresAt: Date.now() + EXTERNAL_DOC_CACHE_TTL_MS });
+  return data;
+}
+
 // ===== API: аутентификация =====
 
 app.post("/api/auth/register", async (req, res) => {
@@ -242,11 +470,25 @@ app.get("/api/file", async (req, res) => {
       return;
     }
 
+    let externalDoc = null;
+    let syncError = null;
+    if (article.source_url) {
+      try {
+        externalDoc = await fetchExternalDoc(article.source_url);
+      } catch (error) {
+        syncError = error.message;
+      }
+    }
+
     res.json({
       path: article.path,
       title: article.title,
       minAccess: article.min_access,
-      content: article.content,
+      content: externalDoc ? externalDoc.text : article.content,
+      html: externalDoc ? externalDoc.html : null,
+      sourceUrl: article.source_url || null,
+      sourceTitle: externalDoc ? externalDoc.title : null,
+      syncError,
       updatedAt: article.updated_at
     });
   } catch (error) {
@@ -306,6 +548,7 @@ app.get("/api/admin/articles", requireAdmin(async (_req, res) => {
       title: article.title,
       minAccess: article.min_access,
       minAccessName: ACCESS_LEVELS[article.min_access] || `УРОВЕНЬ-${article.min_access}`,
+      sourceUrl: article.source_url || null,
       updatedAt: article.updated_at
     }))
   });
@@ -316,6 +559,8 @@ app.post("/api/admin/articles", requireAdmin(async (req, res) => {
   const title = String(req.body?.title || "").trim().slice(0, 200);
   const minAccess = Number(req.body?.minAccess);
   const content = String(req.body?.content || "");
+  const sourceUrlRaw = String(req.body?.sourceUrl || "").trim().slice(0, 500);
+  const sourceUrl = sourceUrlRaw && /^https?:\/\//i.test(sourceUrlRaw) ? sourceUrlRaw : null;
 
   if (!articlePath) {
     res.status(400).json({ error: "НЕКОРРЕКТНЫЙ ПУТЬ ЗАПИСИ (пример: /archive/personnel/name.rec)." });
@@ -329,13 +574,18 @@ app.post("/api/admin/articles", requireAdmin(async (req, res) => {
     res.status(400).json({ error: `minAccess ДОЛЖЕН БЫТЬ 1-${ADMIN_LEVEL}.` });
     return;
   }
+  if (sourceUrlRaw && !sourceUrl) {
+    res.status(400).json({ error: "sourceUrl ДОЛЖЕН НАЧИНАТЬСЯ С http(s)://" });
+    return;
+  }
 
-  const article = await store.upsertArticle({ path: articlePath, title, minAccess, content });
+  const article = await store.upsertArticle({ path: articlePath, title, minAccess, content, sourceUrl });
   res.json({
     file: {
       path: article.path,
       title: article.title,
-      minAccess: article.min_access
+      minAccess: article.min_access,
+      sourceUrl: article.source_url || null
     }
   });
 }));

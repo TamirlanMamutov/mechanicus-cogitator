@@ -4,11 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>++ РАБОЧИЙ СТОЛ КОГИТАТОРА · АДЕПТУС МЕХАНИКУС ++</title>
+  <link rel="stylesheet" href="/cogitator-scrollbars.css" />
   <style>
     :root {
       --bg: #090302;
-      --panel: rgba(18, 6, 3, 0.96);
-      --panel-strong: rgba(26, 9, 4, 0.98);
+      --panel: rgba(18, 6, 3, 0.68);
+      --panel-strong: rgba(26, 9, 4, 0.80);
       --line: rgba(158, 74, 32, 0.45);
       --line-strong: rgba(255, 180, 130, 0.82);
       --text: #ff8a5c;
@@ -287,7 +288,7 @@
       display: flex;
       flex-direction: column;
       border: 1px solid var(--line-strong);
-      background: var(--panel-strong);
+      background: rgba(26, 9, 4, 0.96);
       box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85), 0 0 18px color-mix(in srgb, var(--text) 18%, transparent);
       pointer-events: auto;
     }
@@ -1008,13 +1009,58 @@
 
     // ===================== ДОКУМЕНТЫ ДЛЯ ОКОН =====================
 
-    function buildTextDocument(title, body, subtitle) {
+    // Стили скроллбара для документов внутри окон (по образцу death-korps-of-krieg)
+    var DOC_SCROLLBAR_CSS = 'html,body{scrollbar-width:thin;scrollbar-color:#d4702a rgba(13,5,2,.92);}'
+      + 'body::-webkit-scrollbar,html::-webkit-scrollbar{width:10px;height:10px;}'
+      + 'body::-webkit-scrollbar-track,html::-webkit-scrollbar-track{background:linear-gradient(to bottom,rgba(255,138,92,.12),rgba(255,138,92,.02) 18%,rgba(255,138,92,.08) 100%),repeating-linear-gradient(to bottom,rgba(170,90,45,.18) 0px,rgba(170,90,45,.18) 1px,transparent 7px,transparent 14px),rgba(13,5,2,.92);border-left:1px solid rgba(126,66,34,.34);}'
+      + 'body::-webkit-scrollbar-thumb,html::-webkit-scrollbar-thumb{background:linear-gradient(to bottom,#ffb36b 0%,#d4702a 45%,#78330f 100%);border:1px solid rgba(255,196,154,.45);border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,223,196,.18),0 0 10px rgba(255,138,92,.3);}'
+      + 'body::-webkit-scrollbar-thumb:hover,html::-webkit-scrollbar-thumb:hover{background:linear-gradient(to bottom,#ffd29c 0%,#f08a30 42%,#99501a 100%);}'
+      + 'body::-webkit-scrollbar-corner,html::-webkit-scrollbar-corner{background:#120502;}';
+
+    var DOC_BASE_CSS = 'html,body{margin:0;min-height:100%;background:radial-gradient(circle at top,#1c0b06 0%,#090302 55%,#000 100%);color:#ff8a5c;font-family:"Share Tech Mono",Consolas,"Courier New",monospace;}'
+      + 'main{padding:16px;}'
+      + 'section{border:1px solid #6b3018;box-shadow:0 0 0 2px #2b130a,0 0 0 4px #6b3b22,0 0 24px #000;background:linear-gradient(to bottom,#130703,#0a0402);padding:16px;}'
+      + 'h1.doc-title{margin:0 0 4px;font-size:.92rem;text-transform:uppercase;letter-spacing:.13em;color:#ffd9c2;}'
+      + 'p.sub{margin:0 0 12px;font-size:.62rem;text-transform:uppercase;letter-spacing:.14em;color:#c05f33;}'
+      + 'p.sync-warning{margin:0 0 12px;padding:6px 10px;border:1px dashed #ff5c4a;font-size:.62rem;color:#ff8a76;letter-spacing:.06em;}'
+      + 'pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.5;font-size:.85rem;color:#ffb48c;text-shadow:0 0 3px rgba(255,138,92,.4);}'
+      + DOC_SCROLLBAR_CSS;
+
+    var DOC_RICH_CSS = '.doc-rich{line-height:1.55;font-size:.85rem;color:#ffb48c;}'
+      + '.doc-rich p{margin:0 0 10px;}'
+      + '.doc-rich h1,.doc-rich h2,.doc-rich h3,.doc-rich h4,.doc-rich h5,.doc-rich h6{margin:18px 0 8px;color:#ffd9c2;text-transform:uppercase;letter-spacing:.1em;border-bottom:1px dashed rgba(158,74,32,.5);padding-bottom:4px;}'
+      + '.doc-rich h1{font-size:1rem;} .doc-rich h2{font-size:.92rem;} .doc-rich h3{font-size:.86rem;} .doc-rich h4,.doc-rich h5,.doc-rich h6{font-size:.8rem;}'
+      + '.doc-rich strong,.doc-rich b{color:#ffe7d4;text-shadow:0 0 4px rgba(255,138,92,.5);}'
+      + '.doc-rich em,.doc-rich i{color:#ffc9a6;}'
+      + '.doc-rich u{text-decoration-color:#d4702a;}'
+      + '.doc-rich ul,.doc-rich ol{margin:0 0 10px;padding-left:22px;}'
+      + '.doc-rich li{margin:0 0 4px;}'
+      + '.doc-rich blockquote{margin:0 0 10px;padding:6px 12px;border-left:3px solid #d4702a;background:rgba(158,74,32,.1);}'
+      + '.doc-rich hr{border:none;border-top:1px dashed rgba(158,74,32,.6);margin:14px 0;}'
+      + '.doc-rich a{color:#ffd29c;}'
+      + '.doc-rich table{border-collapse:collapse;margin:0 0 12px;max-width:100%;}'
+      + '.doc-rich td,.doc-rich th{border:1px solid rgba(158,74,32,.55);padding:4px 8px;font-size:.78rem;}'
+      + '.doc-rich th{background:rgba(158,74,32,.18);color:#ffd9c2;}'
+      + '.doc-rich img{max-width:100%;height:auto;border:1px solid rgba(158,74,32,.55);}';
+
+    function docShell(title, subtitle, bodyHtml, warning) {
       return '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>'
         + escapeHtml(title)
-        + '</title><style>html,body{margin:0;min-height:100%;background:radial-gradient(circle at top,#1c0b06 0%,#090302 55%,#000 100%);color:#ff8a5c;font-family:"Share Tech Mono",Consolas,"Courier New",monospace;}main{padding:16px;}section{border:1px solid #6b3018;box-shadow:0 0 0 2px #2b130a,0 0 0 4px #6b3b22,0 0 24px #000;background:linear-gradient(to bottom,#130703,#0a0402);padding:16px;}h1{margin:0 0 4px;font-size:.92rem;text-transform:uppercase;letter-spacing:.13em;color:#ffd9c2;}p.sub{margin:0 0 12px;font-size:.62rem;text-transform:uppercase;letter-spacing:.14em;color:#c05f33;}pre{margin:0;white-space:pre-wrap;word-break:break-word;line-height:1.5;font-size:.85rem;color:#ffb48c;text-shadow:0 0 3px rgba(255,138,92,.4);}</style></head><body><main><section><h1>'
+        + '</title><style>' + DOC_BASE_CSS + DOC_RICH_CSS + '</style></head><body><main><section><h1 class="doc-title">'
         + escapeHtml(title)
-        + '</h1><p class="sub">' + escapeHtml(subtitle || "")
-        + '</p><pre>' + escapeHtml(body) + '</pre></section></main></body></html>';
+        + '</h1><p class="sub">' + escapeHtml(subtitle || "") + '</p>'
+        + (warning ? '<p class="sync-warning">⚠ ' + escapeHtml(warning) + '</p>' : '')
+        + bodyHtml
+        + '</section></main></body></html>';
+    }
+
+    function buildTextDocument(title, body, subtitle, warning) {
+      return docShell(title, subtitle, '<pre>' + escapeHtml(body) + '</pre>', warning);
+    }
+
+    function buildRichDocument(title, html, subtitle, warning) {
+      // html приходит уже отфильтрованным на сервере (filterDocTags)
+      return docShell(title, subtitle, '<div class="doc-rich">' + html + '</div>', warning);
     }
 
     function buildDeniedDocument(title, message) {
@@ -1271,13 +1317,16 @@
       if (item.kind === "record") {
         try {
           const payload = await apiFetch("/api/file?path=" + encodeURIComponent(item.path));
+          const subtitle = "датахранилище · " + item.path + " · допуск " + levelName(payload.minAccess) + " и выше"
+            + (payload.sourceUrl ? " · внешний архив" : "");
+          const warning = payload.syncError
+            ? "ВНЕШНИЙ АРХИВ НЕДОСТУПЕН: " + payload.syncError + " Показана локальная копия."
+            : null;
           openWindow({
             ...item,
-            srcdoc: buildTextDocument(
-              payload.title,
-              payload.content || "",
-              "датахранилище · " + item.path + " · допуск " + levelName(payload.minAccess) + " и выше"
-            )
+            srcdoc: payload.html
+              ? buildRichDocument(payload.title, payload.html, subtitle, warning)
+              : buildTextDocument(payload.title, payload.content || "", subtitle, warning)
           });
         } catch (error) {
           openWindow({
